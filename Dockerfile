@@ -13,19 +13,19 @@ COPY src ./src
 RUN mvn clean package -DskipTests -B
 
 # Stage 2: Runtime
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 
 # Install curl for health checks
-RUN apk add --no-cache curl
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 
 # Copy built artifact
 COPY --from=builder /app/target/cache-benchmark.jar /app/cache-benchmark.jar
 
 # Create non-root user
-RUN addgroup -g 1000 benchmark && \
-    adduser -u 1000 -G benchmark -s /bin/sh -D benchmark
+RUN groupadd -g 1001 benchmark && \
+    useradd -u 1001 -g benchmark -s /bin/sh benchmark
 USER benchmark
 
 # Expose port

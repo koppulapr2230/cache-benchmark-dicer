@@ -13,14 +13,20 @@ import java.util.Objects;
 public class CacheEntry implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private final String id;
-    private final String name;
-    private final String description;
-    private final long createdAt;
-    private final long updatedAt;
-    private final byte[] payload;  // Simulates larger data blobs
-    private final String[] tags;
-    private final int version;
+    private String id;
+    private String name;
+    private String description;
+    private long createdAt;
+    private long updatedAt;
+    private byte[] payload;  // Simulates larger data blobs
+    private String[] tags;
+    private int version;
+
+    /**
+     * No-arg constructor required for Kryo serialization.
+     */
+    public CacheEntry() {
+    }
 
     public CacheEntry(String id, String name, String description, 
                       long createdAt, long updatedAt, byte[] payload, 
