@@ -1,0 +1,105 @@
+version: '3.8'
+
+# Docker Compose for local development and testing
+# Includes PostgreSQL, Redis, and the benchmark application
+#
+# Usage:
+#   docker-compose up -d postgres redis    # Start infrastructure only
+#   docker-compose up benchmark            # Run benchmark
+#   docker-compose down -v                 # Cleanup
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: benchmark-postgres
+    environment:
+      POSTGRES_DB: benchmark
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - benchmark-net
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: benchmark-redis
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - benchmark-net
+
+  # Benchmark Application
+  benchmark:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: benchmark-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DB_URL=jdbc:postgresql://postgres:5432/benchmark
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JAVA_OPTS=-Xms1g -Xmx2g
+    # Override default server mode to run CLI benchmark
+    command: ["--real", "--operations", "100000", "--threads", "4"]
+    networks:
+      - benchmark-net
+
+  # Benchmark Server (HTTP API mode)
+  benchmark-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: benchmark-server
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DB_URL=jdbc:postgresql://postgres:5432/benchmark
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PORT=8080
+      - JAVA_OPTS=-Xms512m -Xmx1g
+    ports:
+      - "8080:8080"
+    command: ["server"]
+    networks:
+      - benchmark-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  postgres_data:
+
+networks:
+  benchmark-net:
+    driver: bridge

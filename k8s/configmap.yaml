@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: benchmark-config
+  namespace: cache-benchmark
+  labels:
+    app: cache-benchmark
+data:
+  # Default benchmark configuration
+  benchmark.json: |
+    {
+      "operations": 100000,
+      "threads": 4,
+      "keySpaceSize": 10000,
+      "payloadSizeBytes": 1024,
+      "numShards": 4,
+      "dbLatencyMicros": 500,
+      "networkLatencyMicros": 150
+    }
+  
+  # Large scale benchmark configuration
+  benchmark-large.json: |
+    {
+      "operations": 500000,
+      "threads": 8,
+      "keySpaceSize": 50000,
+      "payloadSizeBytes": 4096,
+      "numShards": 8,
+      "dbLatencyMicros": 1000,
+      "networkLatencyMicros": 200
+    }
+  
+  # Quick test configuration
+  benchmark-quick.json: |
+    {
+      "operations": 10000,
+      "threads": 2,
+      "keySpaceSize": 1000,
+      "payloadSizeBytes": 256,
+      "numShards": 2,
+      "dbLatencyMicros": 100,
+      "networkLatencyMicros": 50
+    }
